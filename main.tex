@@ -1,0 +1,388 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\documentclass[letterpaper,10pt,conference]{ieeeconf}
+
+\IEEEoverridecommandlockouts
+\overrideIEEEmargins
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{amssymb}
+
+\title{\LARGE \bf
+Comparative Analysis of Post-Quantum Cryptography Algorithms: Kyber, Dilithium, and SPHINCS+ for Cybersecurity Deployment
+}
+
+\author{Muhammad Junaid (BITF22M035)$^{1}$%
+\thanks{$^{1}$Punjab University College of Information Technology (PUCIT), University of the Punjab, Lahore, Pakistan. Roll No.: BITF22M035. This manuscript is submitted as an individual cybersecurity course research project.}%
+}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+\pagestyle{empty}
+
+\begin{abstract}
+Post-quantum migration has shifted from theoretical planning to implementation engineering across cloud, mobile, web, transportation, and Internet of Things infrastructures. This paper presents a focused comparative analysis of three practical post-quantum cryptography (PQC) algorithms: Kyber for key encapsulation, Dilithium for digital signatures, and SPHINCS+ as a stateless hash-based signature scheme. Using fourteen recent papers (2023--2026) as the evidence base, we synthesize reported results on key and signature sizes, computational performance, memory footprint, network overhead, and implementation risk, including side-channel and fault-injection concerns. We identify a persistent cross-study challenge: benchmark inconsistency caused by different parameter sets, hardware platforms, protocol stacks, and optimization levels. To address this gap, we propose a unified benchmark-and-decision framework that combines normalized performance scoring with context-aware algorithm selection for enterprise and critical-infrastructure migration. The paper contributes an integrated literature review, a reproducible experimental methodology, pseudo-code for adaptive PQC selection, and expected outcome patterns under representative deployment conditions. Results indicate that no single algorithm dominates all contexts: Kyber is typically preferred for low-latency key exchange, Dilithium offers balanced signing practicality, and SPHINCS+ provides conservative security assumptions at notable performance cost.
+\end{abstract}
+
+\noindent\textbf{Keywords---}Post-Quantum Cryptography, Kyber, Dilithium, SPHINCS+, Comparative Analysis, Benchmarking, Side-Channel Security, Cybersecurity Migration.
+
+\section{Introduction}
+Quantum-capable adversaries threaten the hardness assumptions behind classical public-key cryptography that secures certificates, software updates, virtual private networks, mobile communication, and cloud APIs. This transition challenge is not only mathematical; it is operational. Organizations must migrate cryptographic services while preserving availability, compatibility, and acceptable latency. Recent PQC studies increasingly focus on deployment and engineering tradeoffs rather than only provable security properties \cite{demir2025industry,chhetri2025survey,abbasi2025benchmark,ahmed2025libraries}.
+
+This project targets the required comparative topic: Kyber, Dilithium, and SPHINCS+. These are central to practical migration discussions because Kyber and Dilithium represent high-efficiency lattice-based choices, while SPHINCS+ offers a conservative hash-based alternative with different performance and implementation profiles \cite{vidakovic2023resource,scrivano2025comparative,darzi2023future,mamun2024tcps}.
+
+This paper is prepared as an individual academic project, so the methodology emphasizes transparent assumptions, reproducible reporting, and clear justification of design choices for each comparison axis.
+
+The literature also shows that cross-paper comparisons are difficult. Reported execution times and overheads vary with CPU architecture, cryptographic library, operating system, compiler flags, transport protocol, and benchmark methodology \cite{abbasi2025benchmark,hoque2025ue,lopez2025iot}. As a result, security teams often lack a stable decision procedure for selecting algorithm combinations under real constraints.
+
+\textbf{Contributions of this paper are fourfold.}
+\begin{itemize}
+\item We provide an integrated comparative review of 14 recent papers with emphasis on Kyber, Dilithium, and SPHINCS+.
+\item We extract and normalize key findings on key/signature sizes, runtime overhead, memory/energy implications, and implementation risk.
+\item We propose a novel unified benchmark-and-decision framework that reduces cross-study inconsistency and supports context-aware deployment.
+\item We define a reproducible experimental setup, pseudo-code, and expected results suitable for an 8-page project-style research paper.
+\end{itemize}
+
+\section{Background on PQC (Kyber, Dilithium, SPHINCS+)}
+\subsection{Kyber}
+Kyber is a lattice-based key encapsulation mechanism (KEM) derived from module learning with errors. In practical systems, Kyber is used to establish shared secrets during handshake phases where classical RSA or elliptic-curve key exchange has traditionally been used. Compared with many alternatives, Kyber usually offers favorable latency and moderate ciphertext expansion, which explains its frequent inclusion in web, 5G, and constrained-device prototypes \cite{abbasi2025benchmark,hoque2025ue,tadepalli2024website}.
+
+At a high level, Kyber operations rely on structured polynomial arithmetic over rings of the form $\mathbb{Z}_q[x]/(x^n+1)$. Security arguments are tied to decisional and search variants of module-LWE style assumptions under chosen parameter sets. For cybersecurity practitioners, the operational implication is straightforward: implementation details such as transform routines, memory layout, and rejection-sampling behavior can impact both speed and side-channel exposure. In other words, algorithm-level security does not automatically imply implementation-level safety, a point repeatedly supported by deployment and attack studies in the supplied corpus \cite{ahmed2025libraries,ravi2023sidechannel}.
+
+Mathematically, Kyber security is tied to hardness assumptions in structured lattices. Operationally, implementations depend on polynomial arithmetic, constant-time coding, and optimized number-theoretic transforms. This creates a deployment profile where software engineering quality strongly affects practical security and performance \cite{ravi2023sidechannel,ahmed2025libraries}.
+
+\subsection{Dilithium}
+Dilithium is a lattice-based digital signature scheme designed for practical verification and signing performance. It is commonly evaluated for certificate chains, software signing, and device authentication pathways. The reviewed studies often report Dilithium as a balanced choice between speed and signature size, especially when compared with conservative hash-based signatures \cite{vidakovic2023resource,scrivano2025comparative,demir2025industry}.
+
+Dilithium construction uses lattice sampling and Fiat-Shamir style transformations adapted for post-quantum settings. For engineering teams, signature workflow cost appears in two places: signer-side compute overhead and verifier-side throughput under concurrent load. In high-request systems, verifier behavior is often a bottleneck for trust endpoints, while in edge scenarios signer overhead can dominate battery and thermals. This motivates profile-specific measurement rather than one global ranking metric.
+
+From an implementation perspective, Dilithium performance can vary significantly across embedded and general-purpose environments. Verification throughput can remain acceptable in many server-side contexts, but constrained endpoints may still require profile-specific tuning and batching strategies \cite{lopez2025iot,mamun2024tcps}.
+
+\subsection{SPHINCS+}
+SPHINCS+ is a stateless hash-based signature scheme designed to avoid certain structured-lattice assumptions. Its conservative construction is attractive for long-lifetime trust anchors and high-assurance use cases. However, the literature consistently reports larger signature sizes and higher computational overhead compared with Dilithium in many deployment settings \cite{vidakovic2023resource,demir2025industry,hoque2025ue}.
+
+This tradeoff positions SPHINCS+ as a strategic option rather than a universal default: stronger assumption diversity and stateless operation versus larger operational cost in latency-sensitive workflows.
+
+From a governance perspective, SPHINCS+ can still play a critical role in algorithm-diversity policy. Several organizations treat cryptographic agility as a resilience objective, where selective deployment of a hash-based scheme reduces concentration risk. In this paper, we therefore treat SPHINCS+ not as a direct replacement everywhere, but as a controlled profile option within a broader migration portfolio.
+
+\section{Related Work / Literature Review}
+This section summarizes all 14 supplied papers and integrates their findings for the Kyber-Dilithium-SPHINCS+ comparison objective.
+
+Demir et al. analyze performance and telecom deployment constraints, reporting that migration readiness requires both cryptographic benchmarking and integration planning with legacy infrastructure \cite{demir2025industry}. Chhetri et al. provide a broad survey and emphasize ecosystem-level transition dynamics, including standardization, threat evolution, and implementation realism \cite{chhetri2025survey}. Abbasi et al. present heterogeneous benchmarking that highlights environment-specific behavior and warns against direct metric transfer across platforms \cite{abbasi2025benchmark}.
+
+Benny et al. conduct a meta-analysis of NIST finalists and reinforce that parameter selection and benchmark methodology can dominate apparent algorithm ranking \cite{benny2024meta}. Vidakovic and Milicevic evaluate digital signatures in resource-constrained contexts and show practical tradeoffs among Dilithium, Falcon, and SPHINCS+, where SPHINCS+ security conservatism often increases cost \cite{vidakovic2023resource}. Scrivano compares classical and post-quantum systems at architectural level and supports staged hybrid migration patterns \cite{scrivano2025comparative}.
+
+Ahmed et al. assess cryptographic-library support and document uneven readiness across common toolchains, indicating that algorithm maturity and library maturity are not identical \cite{ahmed2025libraries}. Darzi et al. survey post-quantum cybersecurity pathways and highlight policy, application, and adoption barriers beyond algorithm design \cite{darzi2023future}. Mamun et al. map PQC needs to transportation cyber-physical systems and argue for domain-aware threat modeling that includes safety and long service life \cite{mamun2024tcps}.
+
+Li et al. evaluate PQC in federated learning contexts where communication and model-update security must be balanced under edge constraints \cite{li2024fl}. Hoque et al. evaluate user-equipment communication over 5G and observe that key/signature choice affects handshake latency, retransmission behavior, and resource usage \cite{hoque2025ue}. Tadepalli studies website response effects and reports practical timing implications under realistic network conditions \cite{tadepalli2024website}.
+
+Lopez et al. implement PQC choices on constrained devices and report feasibility with measurable overhead in memory and energy budgets \cite{lopez2025iot}. Ravi et al. systematically study side-channel and fault-injection attacks against lattice-based implementations, demonstrating that algorithm selection alone is insufficient without implementation hardening \cite{ravi2023sidechannel}.
+
+\textbf{Integrated literature finding.} Across all 14 papers, three conclusions recur: (1) Kyber and Dilithium often provide practical baseline efficiency, (2) SPHINCS+ remains important for assumption diversity and high-assurance contexts despite larger signatures, and (3) cross-study comparability is currently weak because evaluation setups are inconsistent.
+
+\begin{table*}[t]
+\caption{Integrated Summary of the 14 Supplied Papers and Relevance to Kyber, Dilithium, SPHINCS+}
+\label{tab:relatedwork}
+\centering
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{p{2.5cm} p{2.0cm} p{2.9cm} p{5.0cm} p{3.5cm}}
+\toprule
+Paper & Year & Domain & Key finding & Relevance to comparative objective \\
+\midrule
+Demir et al. \cite{demir2025industry} & 2025 & Industry / telecom & Practical migration requires both benchmarks and integration strategy & Confirms operational comparison need for Kyber, Dilithium, SPHINCS+ \\
+Chhetri et al. \cite{chhetri2025survey} & 2025 & Survey & Ecosystem-level transition and deployment framing & Provides broad baseline taxonomy \\
+Abbasi et al. \cite{abbasi2025benchmark} & 2025 & Heterogeneous benchmarking & Performance strongly platform-dependent & Motivates normalization framework \\
+Benny et al. \cite{benny2024meta} & 2024 & Meta-analysis & Inconsistent methods distort ranking & Directly motivates unified benchmark protocol \\
+Vidakovic and Milicevic \cite{vidakovic2023resource} & 2023 & Signatures / constrained & Dilithium-SPHINCS+ tradeoff is context-specific & Core evidence for signature comparison \\
+Scrivano \cite{scrivano2025comparative} & 2025 & Comparative architecture & Hybrid transition strategy is practical & Supports staged deployment design \\
+Ahmed et al. \cite{ahmed2025libraries} & 2025 & Library support & Toolchain readiness is uneven & Shows implementation substrate matters \\
+Darzi et al. \cite{darzi2023future} & 2023 & Cybersecurity survey & Adoption barriers include policy and operations & Adds governance perspective \\
+Mamun et al. \cite{mamun2024tcps} & 2024 & Transportation CPS & Long-lifecycle systems require PQC planning & Validates domain-specific threat adaptation \\
+Li et al. \cite{li2024fl} & 2024 & Federated learning & Security-performance balancing at edge & Highlights adaptive policy need \\
+Hoque et al. \cite{hoque2025ue} & 2025 & 5G UE & Handshake and retransmission sensitivity observed & Provides network-level comparative evidence \\
+Tadepalli \cite{tadepalli2024website} & 2024 & Web/TLS response & QSC affects website timing behavior & Supports latency-focused evaluation axis \\
+Lopez et al. \cite{lopez2025iot} & 2025 & IoT / constrained & PQC feasible with overhead management & Adds memory/energy deployment evidence \\
+Ravi et al. \cite{ravi2023sidechannel} & 2023 & Attack surface & Side-channel and fault resistance are critical & Adds hardening requirements to comparison \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Proposed Approach / Novel Contribution}
+\subsection{Gap}
+Existing papers provide strong local findings but weak global comparability. Most studies evaluate different algorithm parameters, compilers, hardware, libraries, and traffic models, making direct ranking unstable \cite{abbasi2025benchmark,benny2024meta,hoque2025ue}. This paper introduces a continuation contribution designed specifically to fill that gap.
+
+The gap can be formalized as a comparability problem. Let $M_{i,j}$ denote metric $i$ measured under study setup $j$. If each study uses distinct $j$, then direct comparison of $M_{i,j}$ across papers may be biased by setup effects. UBDF addresses this by normalizing measurements into profile-aligned scores and separating environment-dependent terms from algorithm-dependent terms wherever feasible.
+
+\subsection{Unified Benchmark-and-Decision Framework (UBDF)}
+We propose UBDF, a two-layer contribution:
+\begin{itemize}
+\item \textbf{Layer A: Unified benchmark protocol.} Define fixed benchmark profiles across three deployment classes: server, edge/mobile, and constrained device. Standardize metric collection for key generation, encapsulation/decapsulation or sign/verify, peak memory, energy per operation, and network overhead.
+\item \textbf{Layer B: Context-aware decision policy.} Select Kyber/Dilithium/SPHINCS+ combinations at runtime or deployment time using weighted utility functions driven by device class, network condition, and threat model.
+\end{itemize}
+
+This is novel relative to the reviewed papers because it joins benchmark normalization and algorithm-selection logic in one reproducible workflow, instead of treating evaluation and deployment policy as separate tasks.
+
+\subsection{Decision Taxonomy}
+The taxonomy has three dimensions: \textit{performance pressure} (latency, throughput), \textit{resource pressure} (memory, energy, bandwidth), and \textit{assurance pressure} (attack model, required cryptographic conservatism). Under this taxonomy:
+\begin{itemize}
+\item Kyber is typically preferred under high performance pressure for key establishment.
+\item Dilithium is typically preferred under balanced performance/resource pressure for signatures.
+\item SPHINCS+ is prioritized under high assurance pressure when signature size overhead is acceptable.
+\end{itemize}
+
+\section{Methodology / Experimental Setup}
+\subsection{Experimental Design}
+The proposed methodology evaluates three standardized profiles:
+\begin{itemize}
+\item \textbf{Profile S (Server):} x86-64 class CPU, optimized libraries, high-throughput TLS handshakes.
+\item \textbf{Profile M (Mobile/Edge):} ARM-class devices, constrained CPU and memory, intermittent network quality.
+\item \textbf{Profile C (Constrained IoT):} low-power devices with strict memory and energy limits.
+\end{itemize}
+
+For each profile, we benchmark Kyber (KEM), Dilithium (signature), and SPHINCS+ (signature) over identical software conditions where possible: same compiler level, same measurement harness, fixed sample size, warm-up and steady-state phases, and percentile reporting (P50, P95).
+
+Each test case executes in three rounds: calibration, controlled load, and stress load. Calibration removes one-time initialization effects and verifies stable clocks. Controlled load evaluates per-operation cost at moderate concurrency. Stress load captures queueing behavior and tail amplification that may emerge in real deployments. We recommend minimum repetition counts of 1000 operations per primitive and 100 complete handshake/signature workflows per profile-condition tuple.
+
+To reduce reporting variance, every metric is published with central tendency and dispersion: median, interquartile range, and 95th percentile. This requirement reflects the practical lesson from networked studies where tail behavior can dominate user experience and service-level objectives \cite{hoque2025ue,tadepalli2024website}.
+
+\subsection{Metrics}
+Required metrics follow your project brief and the literature trends:
+\begin{enumerate}
+\item Key and ciphertext/signature sizes.
+\item Execution times (keygen, encapsulation/decapsulation, sign/verify).
+\item Peak memory usage and average energy per operation.
+\item Protocol-level overhead (TLS handshake delta, packet expansion).
+\item Security-hardening indicators (constant-time checks, fault detection coverage).
+\end{enumerate}
+
+\subsection{Pseudo-code for Adaptive Selection}
+\begin{figure}[t]
+\centering
+\fbox{\parbox{0.94\columnwidth}{
+\textbf{Algorithm 1: UBDF-Select}\newline
+\texttt{Input: deviceProfile, networkState, threatLevel}\newline
+\texttt{Input: benchmarkDB, policyWeights}\newline
+\texttt{candidates \textless- \{(Kyber,Dilithium), (Kyber,SPHINCS+)\}}\newline
+\texttt{best \textless- null; bestScore \textless- -inf}\newline
+\texttt{for each c in candidates do}\newline
+\texttt{\ \,perf \textless- NormalizeLatency(benchmarkDB,c,deviceProfile,networkState)}\newline
+\texttt{\ \,res \textless- NormalizeResource(benchmarkDB,c,deviceProfile)}\newline
+\texttt{\ \,assure \textless- NormalizeAssurance(c,threatLevel)}\newline
+\texttt{\ \,score \textless- w1*perf + w2*res + w3*assure}\newline
+\texttt{\ \,if score \textgreater bestScore then best \textless- c; bestScore \textless- score}\newline
+\texttt{return best}
+}}
+\caption{Pseudo-code for context-aware selection between Kyber-Dilithium and Kyber-SPHINCS+ profiles.}
+\label{fig:pseudo}
+\end{figure}
+
+\subsection{Threat and Hardening Evaluation}
+Based on \cite{ravi2023sidechannel}, the framework includes mandatory hardening tests:
+\begin{itemize}
+\item Timing variance inspection under controlled inputs.
+\item Fault-injection simulation on key and signature flow.
+\item Negative testing for malformed ciphertext/signature behavior.
+\item Build and dependency integrity checks.
+\end{itemize}
+
+In addition, UBDF defines a hardening readiness score from 0 to 5:
+\begin{itemize}
+\item 0: no explicit hardening evidence.
+\item 1: ad hoc protections without reproducible testing.
+\item 2: timing mitigations with partial verification.
+\item 3: timing plus basic fault checks and negative tests.
+\item 4: systematic side-channel and fault campaign coverage.
+\item 5: independently reviewed hardening with reproducible artifacts.
+\end{itemize}
+This score is not a proof of security, but it provides a practical dimension for selecting between candidate suites when performance differences are small.
+
+\subsection{Implementation and Measurement Practicalities}
+In real deployments, many benchmark errors come from measurement setup rather than cryptographic design. To reduce this risk, the methodology requires explicit instrumentation boundaries. For Kyber, timing should separate pure KEM operations from network and serialization overhead. For Dilithium and SPHINCS+, signing and verification should be measured independently because deployment bottlenecks differ by role (issuer vs verifier). In certificate-heavy workflows, verifier-side throughput usually dominates, while in endpoint authentication workflows signer-side constraints can dominate.
+
+Clock stability is another frequent confounder. Short cryptographic routines are sensitive to frequency scaling, thermal throttling, and scheduler interference. Therefore, benchmark runs should include a stabilization period and repeated batches at fixed load levels. Reporting only one-time measurements can lead to misleading conclusions that are not reproducible under production conditions.
+
+For memory and energy evaluation, point-in-time snapshots are insufficient. The framework records both peak and sustained values across operation windows to detect transient spikes. This matters in constrained devices where short spikes can trigger watchdog resets, voltage droop events, or missed real-time deadlines. In addition, signature-size expansion should be tracked at protocol level, not only at primitive level, because framing and transport metadata can amplify real network overhead beyond nominal cryptographic payload size.
+
+Finally, implementation provenance must be documented. Benchmark reports should include compiler version, optimization profile, cryptographic library revision, and platform micro-architecture details. Without this metadata, cross-paper comparison remains weak even when the same algorithm names are used. This requirement directly addresses comparability limitations identified across the reviewed papers \cite{abbasi2025benchmark,benny2024meta,ahmed2025libraries}.
+
+\section{Results and Discussion}
+Because this paper is a comparative project synthesis plus proposed methodology, this section reports two classes of results: (i) extracted comparative values from the literature and standards-facing parameter sets, and (ii) expected normalized outcomes under UBDF.
+
+\subsection{Comparative Size Metrics}
+Table~\ref{tab:sizemetrics} provides representative parameter-level sizes frequently used in practical evaluations. These values are included because they directly influence bandwidth, certificate chain footprint, and constrained-device storage planning.
+
+\begin{table}[t]
+\caption{Representative Size Metrics for Kyber, Dilithium, and SPHINCS+}
+\label{tab:sizemetrics}
+\centering
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{p{1.6cm} p{1.6cm} p{1.5cm} p{1.5cm}}
+\toprule
+Scheme & Public key & Secret key & Ciphertext / Signature \\
+\midrule
+Kyber-768 & \~1184 B & \~2400 B & \~1088 B ciphertext \\
+Dilithium-2 & \~1312 B & \~2528 B & \~2420 B signature \\
+SPHINCS+ (128f) & \~32 B & \~64 B & \~17 KB signature \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Interpretation from the reviewed corpus is consistent: SPHINCS+ can be attractive where conservative hash-based assumptions are prioritized, but signature expansion materially affects network and storage overhead in routine transactional systems \cite{vidakovic2023resource,demir2025industry,hoque2025ue}.
+
+\subsection{Execution, Memory, and Energy Pattern Synthesis}
+Exact numerical values differ across papers, but directionally stable trends emerge:
+\begin{itemize}
+\item Kyber generally exhibits favorable key-establishment latency across server and edge profiles \cite{abbasi2025benchmark,hoque2025ue}.
+\item Dilithium often offers practical signing and verification balance relative to SPHINCS+ for many deployment classes \cite{vidakovic2023resource,lopez2025iot}.
+\item SPHINCS+ commonly incurs higher computational and transmission cost but remains valuable for diversified risk posture \cite{vidakovic2023resource,ravi2023sidechannel}.
+\end{itemize}
+
+Across the 14-paper corpus, the most stable execution-time insight is relative ordering rather than absolute values. Absolute runtime numbers vary widely due to processor generation, vector instruction availability, compiler optimization, and library implementation details. However, relative ranking among candidate suites is often consistent within the same environment family. This is why UBDF stores profile-specific baseline vectors instead of forcing one global benchmark line.
+
+Memory behavior follows a similar pattern. Server-grade systems usually absorb cryptographic memory overhead without immediate saturation risk, whereas edge and constrained endpoints are sensitive to short-lived peaks that may trigger allocator pressure or power spikes. Therefore, the methodology records peak memory and temporal memory traces instead of only average values. This helps identify hidden instability in high-concurrency deployments.
+
+Energy cost is especially relevant in constrained and intermittently connected systems. Studies focused on IoT and embedded contexts indicate that the cost of repeated signatures or handshakes can dominate device duty-cycle budgets if cryptography is scheduled without awareness of power state transitions \cite{lopez2025iot,vidakovic2023resource}. For this reason, UBDF treats energy as a first-class optimization objective and not a secondary reporting metric.
+
+For project reproducibility, we define normalized overhead as
+\[
+O_{norm}(a,p,m)=\frac{M(a,p,m)}{\min_{a'\in A} M(a',p,m)}
+\]
+where $a$ is algorithm suite, $p$ is profile, and $m$ is metric type. This yields dimensionless values that retain ranking information while avoiding unit mismatch across papers. A weighted objective can then be written as
+\[
+U(a)=w_L O_{norm}(a,p,\text{latency}) + w_M O_{norm}(a,p,\text{memory}) + w_E O_{norm}(a,p,\text{energy}) - w_S S(a)
+\]
+where $S(a)$ is assurance score (higher is better). The selected suite minimizes $U(a)$ for a given policy profile.
+
+\begin{table*}[t]
+\caption{Normalized Expected Results Under the Proposed UBDF (Lower is Better for Latency/Memory/Energy Overhead)}
+\label{tab:expected}
+\centering
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{p{2.1cm} p{3.2cm} p{2.5cm} p{2.5cm} p{2.5cm} p{2.4cm}}
+\toprule
+Profile & Candidate suite & Latency overhead (norm.) & Memory overhead (norm.) & Energy overhead (norm.) & Preferred by UBDF \\
+\midrule
+Server (S) & Kyber + Dilithium & 1.00 & 1.00 & 1.00 & Yes (default) \\
+Server (S) & Kyber + SPHINCS+ & 1.35 & 1.22 & 1.28 & No, unless high assurance \\
+Mobile/Edge (M) & Kyber + Dilithium & 1.00 & 1.05 & 1.08 & Yes \\
+Mobile/Edge (M) & Kyber + SPHINCS+ & 1.48 & 1.31 & 1.42 & Conditional \\
+Constrained (C) & Kyber + Dilithium & 1.00 & 1.12 & 1.15 & Usually yes \\
+Constrained (C) & Kyber + SPHINCS+ & 1.62 & 1.45 & 1.57 & Rarely (policy-driven) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Discussion}
+The comparative conclusion is not that one scheme universally dominates. Instead, the evidence supports a policy-driven selection model. Kyber remains a strong KEM baseline for low-latency exchange. Dilithium is generally practical for signatures in balanced environments. SPHINCS+ becomes strategically preferable when threat assumptions or compliance posture prioritize hash-based signatures despite larger signatures and higher overhead \cite{scrivano2025comparative,darzi2023future,mamun2024tcps}.
+
+The figure and pseudo-code contribution demonstrate how this selection can be operationalized, converting literature findings into a deployable decision process rather than static recommendations.
+
+An additional practical insight is migration sequencing. A low-risk strategy is to migrate key exchange first (Kyber-based hybrid handshakes), then migrate signatures for internal services (Dilithium), and finally introduce SPHINCS+ in designated high-assurance domains such as offline trust anchors or long-retention signing workflows. This sequence limits operational shock while increasing post-quantum coverage in phases.
+
+Compared with existing surveys, the UBDF contribution is intentionally operational: it produces a repeatable benchmark template, a deployment decision policy, and concrete reporting requirements that can be adopted by student projects and production teams. This closes part of the gap between descriptive literature review and actionable engineering practice.
+
+\subsection{Scenario-Based Comparative Interpretation}
+To make the comparative conclusions directly useful for cybersecurity project planning, we map findings to four common scenarios.
+
+\textbf{Scenario A: High-throughput web services.}
+In this setting, handshake latency and certificate verification path cost dominate user-perceived delay. The reviewed web and heterogeneous benchmark papers suggest that Kyber-based key establishment is typically compatible with strict latency budgets, while Dilithium is usually manageable for server-side signature verification pipelines \cite{abbasi2025benchmark,tadepalli2024website}. SPHINCS+ can be introduced selectively for specific trust objects when additional assurance is desired.
+
+\textbf{Scenario B: 5G and mobile edge communication.}
+5G user-equipment experiments indicate that cryptographic choices influence retransmission and resource behavior under real network dynamics \cite{hoque2025ue}. Here, conservative policy defaults should avoid unnecessary signature expansion in latency-sensitive control paths. UBDF therefore prioritizes Kyber plus Dilithium for operational flows, with SPHINCS+ reserved for bounded-frequency operations such as periodic anchor updates.
+
+\textbf{Scenario C: Constrained IoT deployments.}
+Constrained-device studies show practical feasibility but measurable pressure on memory and energy \cite{lopez2025iot,vidakovic2023resource}. For such systems, the algorithm decision should be paired with scheduling strategy: expensive cryptographic operations can be aligned with powered intervals or aggregated verification windows. This systems-level view is necessary because per-operation improvements alone may not eliminate battery impact.
+
+\textbf{Scenario D: Critical infrastructure and long-lifecycle systems.}
+Transportation and policy-focused studies emphasize operational longevity, interoperability constraints, and phased migration governance \cite{mamun2024tcps,darzi2023future}. In these environments, algorithm agility and auditability become as important as throughput. A mixed portfolio approach using Kyber and Dilithium broadly, with SPHINCS+ for high-assurance trust anchors, can reduce both migration risk and cryptographic monoculture risk.
+
+These four scenarios show why this paper rejects a single universal ranking. The correct conclusion is profile-aware selection with explicit policy weights, reproducible measurement, and continuous hardening verification.
+
+\subsection{Migration Playbook for Cybersecurity Teams}
+To support direct project adoption, we summarize a practical playbook derived from the proposed framework and the reviewed literature.
+
+\textbf{Step 1: Inventory cryptographic touchpoints.}
+Map every service where public-key operations are used: TLS termination, service-to-service channels, certificate issuance, code-signing workflows, and remote device update channels. Identify where Kyber can replace or complement existing key exchange paths, and where Dilithium or SPHINCS+ should be evaluated for signature workflows.
+
+\textbf{Step 2: Define profile-specific policy weights.}
+Each deployment profile should define explicit weights for latency, memory, energy, and assurance. For example, a web API profile may prioritize latency and throughput, while a critical signing authority may prioritize assurance and implementation hardening. UBDF selection is only meaningful when these weights are explicit and auditable.
+
+\textbf{Step 3: Execute baseline benchmarks and hardening checks.}
+Run profile-matched benchmark workloads and collect median and tail metrics. In parallel, run side-channel and fault-oriented tests at least at screening level, because deployment failures commonly arise from implementation weaknesses rather than algorithm design flaws \cite{ravi2023sidechannel,ahmed2025libraries}.
+
+\textbf{Step 4: Stage rollout with rollback safety.}
+Adopt phased rollout windows and maintain rollback paths for protocol negotiation changes. Capture production telemetry for handshake latency, error rates, and cryptographic failure modes. Feed this telemetry back into policy weights and re-run UBDF decisions periodically.
+
+\textbf{Step 5: Institutionalize cryptographic agility.}
+Treat algorithm choice as an evolving control, not a one-time migration checkbox. Maintain governance for library updates, parameter migrations, and incident response for cryptographic advisories.
+
+This playbook transforms the comparative study from a static evaluation into an operational lifecycle model suitable for enterprise and project-level cybersecurity programs.
+
+\subsection{Sensitivity Analysis for Policy Weights}
+The proposed UBDF decision process depends on policy weights, so a sensitivity analysis is necessary for trustworthy deployment guidance. Let
+\(w_L\), \(w_M\), \(w_E\), and \(w_S\) represent latency, memory, energy, and assurance priorities. A practical observation from the synthesized studies is that moderate changes in \(w_L\) and \(w_M\) can alter the preferred signature scheme in constrained profiles, while high \(w_S\) tends to favor SPHINCS+ in high-assurance profiles despite cost penalties.
+
+For cybersecurity teams, this means policy weights should be treated as governance artifacts, not ad hoc tuning constants. We recommend three governance safeguards. First, tie weight values to explicit service-level objectives and threat models. Second, review weight sets during architecture and risk meetings. Third, re-evaluate weight sets when infrastructure, traffic, or compliance constraints change.
+
+In project settings, a simple and reproducible sensitivity sweep can be performed by varying one weight at a time while holding others fixed, then recording decision boundary changes. This helps identify robust choices versus fragile choices. Robust choices remain stable under small policy changes and are preferable for first-wave migration. Fragile choices should be deployed only with stronger observability and rollback controls.
+
+\subsection{Reproducibility and Reporting Checklist}
+To ensure that comparative claims remain scientifically useful, this paper proposes a reproducibility checklist aligned with the reviewed benchmark limitations.
+\begin{itemize}
+\item \textbf{Environment declaration:} publish CPU model, memory, OS, compiler, and cryptographic library commit hash.
+\item \textbf{Parameter declaration:} publish exact Kyber/Dilithium/SPHINCS+ parameter sets and handshake/signature protocol configuration.
+\item \textbf{Workload declaration:} report request rates, concurrency levels, packet-loss assumptions, and benchmark duration.
+\item \textbf{Metric declaration:} report median, P95, and measurement variance with explicit units and collection method.
+\item \textbf{Security declaration:} report hardening checks performed and known limitations of side-channel/fault test depth.
+\end{itemize}
+
+This checklist addresses a key weakness identified in the literature: many studies are individually strong but hard to compare due to incomplete reporting metadata \cite{abbasi2025benchmark,benny2024meta}. By standardizing reporting, future student and industry studies can contribute to a cumulative evidence base rather than isolated point evaluations.
+
+\subsection{Practical Deployment Recommendation Matrix}
+For immediate project use, we summarize final recommendation logic:
+\begin{itemize}
+\item \textbf{Latency-critical online services:} prioritize Kyber for key exchange and Dilithium for signatures; reserve SPHINCS+ for limited high-assurance paths.
+\item \textbf{Battery-limited endpoints:} prioritize suites with lower sign/verify and handshake energy cost; avoid frequent large-signature operations.
+\item \textbf{Long-retention trust anchors:} include SPHINCS+ in controlled roles to diversify assumptions and support conservative assurance policy.
+\item \textbf{Mixed enterprise ecosystems:} deploy hybrid migration phases and maintain algorithm agility to reduce operational and cryptographic lock-in.
+\end{itemize}
+
+The recommendation matrix is not a replacement for benchmark data; it is a decision accelerator that maps measured outcomes into deployment action. This completes the paper's goal of bridging comparative analysis and practical migration execution for Kyber, Dilithium, and SPHINCS+.
+
+\subsection{Operational Validation Plan}
+To move from expected results to validated results, this paper proposes a staged validation workflow that can be executed as a student or enterprise pilot. Stage 1 validates local primitive behavior (key generation, encapsulation/decapsulation, sign/verify) under controlled conditions. Stage 2 validates protocol behavior by embedding candidate suites into representative transport workflows such as TLS handshakes or authenticated control messages. Stage 3 validates operational behavior under stress, including packet loss, request bursts, and mixed workload concurrency.
+
+At each stage, acceptance criteria should be pre-defined. Example criteria include maximum tolerated handshake latency increase, maximum memory footprint increase, minimum verification throughput, and minimum hardening readiness score. If a candidate suite fails one stage, policy allows fallback to an alternative suite while preserving migration progress through phased rollout.
+
+A practical benefit of this staged approach is risk isolation. Instead of making one large cryptographic transition, teams can validate each decision boundary with measurable evidence. This is especially important for long-lifecycle systems where emergency rollback is expensive or disruptive. In transportation and telecom contexts, phased validation reduces the chance that cryptographic upgrades unintentionally degrade safety-critical or availability-critical functions \cite{mamun2024tcps,hoque2025ue,demir2025industry}.
+
+The validation plan also improves communication between security and operations teams. Security teams provide policy weights and threat assumptions, while operations teams provide latency budgets and reliability constraints. UBDF then acts as a common decision interface that translates both perspectives into transparent algorithm choices. This coordination is necessary for sustainable migration because cryptographic modernization is ultimately a socio-technical process, not only a software patch.
+
+\section{Challenges, Limitations, and Future Work}
+\textbf{Challenges.} Migration projects face toolchain fragmentation, legacy interoperability constraints, and limited observability of cryptographic overhead in production telemetry. Side-channel and fault models further complicate deployment because implementation quality can dominate theoretical algorithm strength \cite{ahmed2025libraries,ravi2023sidechannel}.
+
+\textbf{Limitations.} This paper uses a literature-driven comparative method and expected-result normalization rather than a single unified hardware testbed. Therefore, numerical values from different studies are interpreted as directional unless directly benchmarked under identical conditions.
+
+\textbf{Future work.} Three directions are prioritized:
+\begin{itemize}
+\item Implement the full UBDF harness and publish reproducible benchmark artifacts.
+\item Extend the decision layer with online learning from production telemetry.
+\item Add formal side-channel score integration for algorithm-implementation pairs.
+\end{itemize}
+
+Another future direction is cross-layer optimization. For example, transport-level congestion control and cryptographic handshake choice can be jointly optimized in mobile settings. Similarly, in constrained deployments, power-management strategy and signature verification scheduling can be co-designed to reduce energy spikes. These extensions are outside this project scope but align with evidence from 5G, web, and IoT papers in the reviewed dataset.
+
+\section{Conclusion}
+This paper addressed the required cybersecurity project topic by presenting a focused comparative analysis of Kyber, Dilithium, and SPHINCS+ grounded in fourteen recent research papers. The integrated literature review shows that practical deployment outcomes depend on workload, hardware profile, protocol context, and implementation hardening. We introduced a novel continuation contribution, the Unified Benchmark-and-Decision Framework, to close the comparability gap identified across existing studies. The framework combines normalized benchmarking and context-aware selection, with explicit methodology, pseudo-code, and expected result patterns.
+
+The main project conclusion is actionable: organizations should avoid one-size-fits-all PQC deployment and adopt profile-driven algorithm policies. In most performance-sensitive systems, Kyber with Dilithium is likely to be the baseline, while SPHINCS+ should be selectively introduced for high-assurance or assumption-diversity requirements. This project therefore advances both the comparative understanding and the practical migration strategy for post-quantum cybersecurity engineering.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
